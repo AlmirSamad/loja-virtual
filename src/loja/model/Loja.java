@@ -1,4 +1,4 @@
-package loja;
+package loja.model;
 
 import java.math.BigDecimal;
 import java.util.ArrayDeque;

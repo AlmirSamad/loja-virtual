@@ -17,7 +17,7 @@ if ($LASTEXITCODE -eq 0) { java -cp out Main }
 ## Funcionalidades
 
 1. **Consultar o catálogo.** A loja inicia com um computador de R$ 3.500,00 e uma unidade em estoque. Ao selecionar um produto, a janela mostra seu preço e a quantidade disponível.
-2. **Cadastrar e editar produtos.** Use **Cadastrar produto** para informar nome, preço e estoque inicial. Selecione um produto e use **Editar produto** para modificar esses dados. O nome precisa estar preenchido, o preço deve ser positivo e ter até duas casas decimais, e o estoque deve ser um inteiro maior ou igual a zero. Produtos esgotados permanecem visíveis como **Sem estoque**.
+2. **Gerenciar produtos.** Use **Cadastrar produto** para informar nome, preço e estoque inicial e **Consultar catálogo** para abrir a lista de produtos com preços e estoque. Selecione um produto na janela principal para abrir **Editar produto** ou **Excluir produto**. A exclusão exige confirmação e retira do carrinho eventuais unidades desse produto. Os pedidos já realizados guardam os dados da compra. O nome precisa estar preenchido, o preço deve ser positivo e ter até duas casas decimais, e o estoque deve ser um inteiro maior ou igual a zero.
 3. **Montar o carrinho.** Selecione um produto e clique em **Adicionar ao carrinho** uma vez por unidade. O carrinho aceita produtos diferentes e várias unidades do mesmo produto, até o limite disponível. Para reduzir a quantidade, selecione o item e clique em **Remover unidade**. A última remoção retira o item da lista.
 4. **Escolher o frete e conferir o total.** O subtotal soma o preço unitário multiplicado pela quantidade de cada item. O frete normal acrescenta R$ 30,00 e o expresso acrescenta R$ 60,00, uma vez por pedido. Uma unidade do computador sai por R$ 3.530,00 no frete normal ou R$ 3.560,00 no expresso.
 5. **Realizar o pedido.** A loja verifica o estoque de todos os itens ao clicar em **Realizar pedido**. Se uma edição tiver reduzido o estoque abaixo da quantidade solicitada, a compra é bloqueada, o carrinho permanece disponível para ajuste e nenhuma unidade é baixada. Quando a compra é concluída, a loja baixa as quantidades, cria um pedido, coloca-o no fim da fila e esvazia o carrinho da janela.
@@ -29,8 +29,8 @@ O catálogo, o carrinho e os pedidos ficam em memória durante a execução. As 
 
 | Padrão | Implementação |
 | --- | --- |
-| **Strategy** | A interface `Frete` define o cálculo do total. `FreteNormal` e `FreteExpresso` aplicam suas respectivas tarifas. A janela seleciona a estratégia e `Loja` a usa ao finalizar o pedido. |
-| **Observer** | `Loja` mantém os objetos inscritos como `ObservadorPedido` e chama `statusAlterado` na criação e em cada avanço de status. A janela registra duas instâncias de `NotificacaoPedido`, uma para cada destinatário. |
+| **Strategy** | A interface `Frete` define o cálculo do total. `FreteNormal` e `FreteExpresso` aplicam suas respectivas tarifas. `LojaController` seleciona a estratégia conforme a opção da janela e `Loja` a usa ao finalizar o pedido. |
+| **Observer** | `Loja` mantém os objetos inscritos como `ObservadorPedido` e chama `statusAlterado` na criação e em cada avanço de status. `LojaController` inscreve os dois observadores criados pela janela, um para cada destinatário. |
 
 ## Estruturas de dados
 
@@ -44,13 +44,25 @@ O catálogo, o carrinho e os pedidos ficam em memória durante a execução. As 
 
 ## Referência de classes e métodos
 
-O código de domínio está em [src/loja](src/loja). A interface Swing e o adaptador de notificações estão em [src/loja/ui](src/loja/ui).
+- [Modelo](src/loja/model) reúne o catálogo, os produtos, o carrinho, o frete e os pedidos.
+- [View](src/loja/view) monta a interface Swing, encaminha as ações do usuário e apresenta os resultados e as notificações.
+- [Controller](src/loja/controller) conecta os eventos da janela às operações do modelo e atualiza a exibição.
 
 ### Main
 
 | Método | Função |
 | --- | --- |
-| `main(args)` | Agenda a criação e a exibição da janela na thread de eventos do Swing. |
+| `main(args)` | Cria o modelo, a janela e o controller na thread de eventos do Swing e inicia a aplicação. |
+
+### LojaController
+
+| Método | Função |
+| --- | --- |
+| `iniciar()` | Carrega o catálogo e as tarifas, conecta os eventos da janela, inscreve os observadores e exibe a interface. |
+| `salvarProduto(selecionado, dados)` | Converte os campos de preço e estoque e solicita ao catálogo o cadastro ou a edição do produto. |
+| `adicionarAoCarrinho()` e `removerDoCarrinho()` | Alteram o carrinho por meio do modelo e atualizam a lista e os totais. |
+| `atualizarCompra()` | Consulta o subtotal e a disponibilidade do produto, calcula o total com a estratégia de frete selecionada e atualiza a janela. |
+| `finalizarCompra()` e `avancarStatus()` | Solicitam à loja a criação do pedido ou o avanço do próximo pedido pendente e atualizam a janela. |
 
 ### Loja
 
@@ -71,6 +83,7 @@ O código de domínio está em [src/loja](src/loja). A interface Swing e o adapt
 | `Catalogo.cadastrar(nome, preco, estoque)` | Cria, armazena e retorna um produto com os dados informados. |
 | `Catalogo.produtos()` | Retorna uma cópia da lista de produtos para consulta. |
 | `Catalogo.atualizar(produto, nome, preco, estoque)` | Confere se o produto pertence à loja e aplica os novos dados. |
+| `Catalogo.excluir(produto)` | Confere se o produto pertence à loja e o remove do catálogo. |
 | `Catalogo.verificarCadastro(produto)` | Lança `IllegalArgumentException` se o produto estiver fora do catálogo. |
 | `Produto(nome, preco, estoque)` | Inicializa o produto usando as mesmas regras de validação da edição. |
 | `Produto.atualizar(nome, preco, estoque)` | Valida os três campos antes de gravá-los e armazena o preço com duas casas decimais. |
@@ -87,9 +100,9 @@ O código de domínio está em [src/loja](src/loja). A interface Swing e o adapt
 | `adicionar(produto)` | Acrescenta uma unidade se houver disponibilidade e retorna se a inclusão ocorreu. |
 | `removerUnidade(produto)` | Diminui a quantidade em uma unidade e remove a entrada quando ela chega a zero. |
 | `estaVazio()` | Indica se o carrinho está sem itens. |
-| `limpar()` | Remove todos os itens após a finalização na interface. |
+| `limpar()` | Remove todos os itens após a finalização da compra. |
 | `subtotal()` | Soma o preço atual de cada produto multiplicado pela quantidade. |
-| `itens()` | Expõe à loja uma visão somente para leitura das quantidades, usada no fechamento do pedido. |
+| `itens()` | Fornece uma visão somente para leitura das quantidades, usada no fechamento do pedido e na atualização da lista do carrinho. |
 
 ### Pedido, ItemPedido e StatusPedido
 
@@ -118,13 +131,13 @@ O código de domínio está em [src/loja](src/loja). A interface Swing e o adapt
 
 | Método | Função |
 | --- | --- |
-| `exibir()` | Monta o `JFrame`, conecta botões e seletores aos serviços da loja, inscreve os observadores e mostra a janela. |
-| `freteSelecionado()` | Retorna a estratégia correspondente à modalidade escolhida. |
-| `valorFrete(frete)` | Calcula a tarifa a partir de um subtotal zero e formata o valor em reais. |
-| `abrirFormularioProduto(janela, selecionado)` | Abre o cadastro ou carrega os dados do produto para edição. Valida os valores digitados e atualiza os controles da janela. |
-| `produtoSelecionado()` | Retorna o produto selecionado no catálogo. |
-| `adicionarAoCarrinho()` | Pede ao carrinho que adicione uma unidade e atualiza a lista exibida em caso de sucesso. |
-| `finalizarCompra(janela)` | Envia o carrinho à loja, exibe aviso se o estoque for insuficiente e limpa a lista após uma compra bem-sucedida. |
-| `atualizarCompra()` | Atualiza disponibilidade, subtotal, total com frete e estado dos botões de compra. |
-| `atualizarStatus(pedido)` | Mostra o status do pedido e ajusta o botão de avanço conforme a fila. |
+| `JanelaLoja()` e `exibir()` | Montam e exibem o `JFrame`. |
+| `abrirCadastro(salvar)` e `abrirEdicao(produto, salvar)` | Abrem as janelas de cadastro e edição, entregam os campos ao controller e mostram eventuais erros. |
+| `abrirConsulta(produtos)` | Abre uma tabela de consulta com nome, preço e estoque. |
+| `abrirExclusao(produto, unidadesNoCarrinho, excluirProduto)` | Identifica o produto selecionado e solicita confirmação para excluí-lo. |
+| `produtoSelecionado()`, `itemSelecionado()` e `freteExpressoSelecionado()` | Consultam as seleções do usuário. |
+| `atualizarCarrinho(itens, selecionado)` | Exibe os itens e as quantidades do carrinho. |
+| `atualizarCompra(podeAdicionar, valorItens, valorTotal)` | Exibe disponibilidade, subtotal e total com frete e ajusta os botões de compra. |
+| `atualizarStatus(pedido, proximo)` | Mostra o status do pedido e ajusta o botão de avanço conforme a fila. |
+| `notificacaoPara(destinatario)` | Cria um observador que encaminha as mensagens para o histórico na janela. |
 | `registrar(mensagem)` | Acrescenta uma linha ao histórico de notificações e desloca a visualização até ela. |

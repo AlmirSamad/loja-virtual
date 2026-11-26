@@ -1,4 +1,4 @@
-package loja;
+package loja.model;
 
 import java.math.BigDecimal;
 import java.util.Collections;
@@ -28,6 +28,10 @@ public final class Carrinho {
         itens.computeIfPresent(produto, (item, quantidade) -> quantidade == 1 ? null : quantidade - 1);
     }
 
+    public void removerProduto(Produto produto) {
+        itens.remove(produto);
+    }
+
     public boolean estaVazio() {
         return itens.isEmpty();
     }
@@ -44,7 +48,7 @@ public final class Carrinho {
         return subtotal;
     }
 
-    Map<Produto, Integer> itens() {
+    public Map<Produto, Integer> itens() {
         return Collections.unmodifiableMap(itens);
     }
 }

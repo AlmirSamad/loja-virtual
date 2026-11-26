@@ -1,4 +1,4 @@
-package loja;
+package loja.model;
 
 import java.math.BigDecimal;
 import java.util.ArrayList;
@@ -20,6 +20,11 @@ public final class Catalogo {
     public void atualizar(Produto produto, String nome, BigDecimal preco, int estoque) {
         verificarCadastro(produto);
         produto.atualizar(nome, preco, estoque);
+    }
+
+    public void excluir(Produto produto) {
+        verificarCadastro(produto);
+        produtos.remove(produto);
     }
 
     void verificarCadastro(Produto produto) {

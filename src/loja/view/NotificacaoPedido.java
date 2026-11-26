@@ -1,10 +1,10 @@
-package loja.ui;
+package loja.view;
 
 import java.text.NumberFormat;
 import java.util.function.Consumer;
 import java.util.stream.Collectors;
-import loja.ObservadorPedido;
-import loja.Pedido;
+import loja.model.ObservadorPedido;
+import loja.model.Pedido;
 
 final class NotificacaoPedido implements ObservadorPedido {
     private final String destinatario;

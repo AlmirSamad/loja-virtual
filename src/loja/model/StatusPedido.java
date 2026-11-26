@@ -1,4 +1,4 @@
-package loja;
+package loja.model;
 
 public enum StatusPedido {
     RECEBIDO("Recebido"),

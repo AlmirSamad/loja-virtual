@@ -1,4 +1,4 @@
-package loja;
+package loja.model;
 
 @FunctionalInterface
 public interface ObservadorPedido {
